@@ -13,16 +13,27 @@ class ProfileMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         if (state is! Authenticated) return const SizedBox.shrink();
         final user = state.user;
+        final displayName = user.displayName ?? AppStrings.defaultUserName;
         final initials = _initialsFor(user.displayName ?? user.email);
 
         return PopupMenuButton<String>(
           tooltip: AppStrings.signOut,
-          offset: const Offset(0, 48),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
+          offset: const Offset(0, 50),
+          elevation: 6,
+          shadowColor: Colors.black.withValues(alpha: 0.14),
+          color: colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.lgBorder,
+            side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.7)),
+          ),
           onSelected: (value) {
             if (value == 'sign_out') {
               _confirmSignOut(context);
@@ -31,38 +42,76 @@ class ProfileMenu extends StatelessWidget {
           itemBuilder: (context) => [
             PopupMenuItem<String>(
               enabled: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    user.displayName ?? AppStrings.defaultUserName,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: colorScheme.primary.withValues(
+                      alpha: 0.12,
+                    ),
+                    child: Text(
+                      initials,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.primary,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    user.email,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          displayName,
+                          style: theme.textTheme.titleMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          user.email,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 12.5,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const PopupMenuDivider(),
+            const PopupMenuDivider(height: 8),
             PopupMenuItem<String>(
               value: 'sign_out',
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.logout_rounded,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.error,
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: colorScheme.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Icon(
+                      Icons.logout_rounded,
+                      size: 16,
+                      color: colorScheme.error,
+                    ),
                   ),
-                  const SizedBox(width: AppSpacing.xs),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     AppStrings.signOut,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.error,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -78,15 +127,25 @@ class ProfileMenu extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               child: Hero(
                 tag: 'owner-avatar',
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.14),
-                  child: Text(
-                    initials,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colorScheme.primary.withValues(alpha: 0.28),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: colorScheme.primary.withValues(
+                      alpha: 0.14,
+                    ),
+                    child: Text(
+                      initials,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),

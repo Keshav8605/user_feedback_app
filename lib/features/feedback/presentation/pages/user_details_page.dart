@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -129,7 +130,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                   BlocBuilder<ExportBloc, ExportState>(
                     builder: (context, exportState) {
                       final isExporting = exportState is ExportInProgress;
-                      return IconButton(
+                      return IconButton.filledTonal(
                         tooltip: AppStrings.exportCsv,
                         onPressed: isExporting
                             ? null
@@ -138,13 +139,13 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                               ),
                         icon: isExporting
                             ? const SizedBox(
-                                width: 20,
-                                height: 20,
+                                width: 18,
+                                height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.download_rounded),
+                            : const Icon(Icons.download_rounded, size: 20),
                       );
                     },
                   ),
@@ -152,7 +153,12 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                 ],
               ),
               body: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -160,46 +166,64 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const StepProgressIndicator(currentStep: 1),
-                      const SizedBox(height: AppSpacing.xl),
+                      const SizedBox(height: AppSpacing.lg),
                       Text(
                         AppStrings.userDetailsSubtitle,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ).animate().fadeIn(duration: 300.ms),
+                      const SizedBox(height: AppSpacing.lg),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: AppRadius.lgBorder,
+                          border: Border.all(
+                            color: theme.colorScheme.outline.withValues(
+                              alpha: 0.75,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            AppTextField(
+                              controller: _nameController,
+                              label: AppStrings.fullNameLabel,
+                              hint: AppStrings.fullNameHint,
+                              prefixIcon: Icons.person_outline_rounded,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.name],
+                              validator: Validators.validateName,
+                            ).animate().fadeIn(duration: 320.ms, delay: 60.ms),
+                            const SizedBox(height: AppSpacing.md),
+                            AppTextField(
+                              controller: _emailController,
+                              label: AppStrings.emailLabel,
+                              hint: AppStrings.emailHint,
+                              prefixIcon: Icons.email_outlined,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                              validator: Validators.validateEmail,
+                            ).animate().fadeIn(duration: 320.ms, delay: 120.ms),
+                            const SizedBox(height: AppSpacing.md),
+                            AppTextField(
+                              controller: _phoneController,
+                              label: AppStrings.phoneLabel,
+                              hint: AppStrings.phoneHint,
+                              prefixIcon: Icons.phone_outlined,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [
+                                AutofillHints.telephoneNumber,
+                              ],
+                              validator: Validators.validateOptionalPhone,
+                            ).animate().fadeIn(duration: 320.ms, delay: 180.ms),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.xl),
-                      AppTextField(
-                        controller: _nameController,
-                        label: AppStrings.fullNameLabel,
-                        hint: AppStrings.fullNameHint,
-                        prefixIcon: Icons.person_outline_rounded,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.name],
-                        validator: Validators.validateName,
-                      ).animate().fadeIn(duration: 320.ms, delay: 60.ms),
-                      const SizedBox(height: AppSpacing.md),
-                      AppTextField(
-                        controller: _emailController,
-                        label: AppStrings.emailLabel,
-                        hint: AppStrings.emailHint,
-                        prefixIcon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        validator: Validators.validateEmail,
-                      ).animate().fadeIn(duration: 320.ms, delay: 120.ms),
-                      const SizedBox(height: AppSpacing.md),
-                      AppTextField(
-                        controller: _phoneController,
-                        label: AppStrings.phoneLabel,
-                        hint: AppStrings.phoneHint,
-                        prefixIcon: Icons.phone_outlined,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                        validator: Validators.validateOptionalPhone,
-                      ).animate().fadeIn(duration: 320.ms, delay: 180.ms),
-                      const SizedBox(height: AppSpacing.xxl),
                       ValueListenableBuilder<bool>(
                         valueListenable: _isValidNotifier,
                         builder: (context, isValid, _) {

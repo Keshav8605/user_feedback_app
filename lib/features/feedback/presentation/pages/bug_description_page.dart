@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -91,7 +92,12 @@ class _BugDescriptionPageState extends State<BugDescriptionPage> {
           actions: const [ProfileMenu()],
         ),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
           child: Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -99,40 +105,57 @@ class _BugDescriptionPageState extends State<BugDescriptionPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const StepProgressIndicator(currentStep: 2),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.lg),
                 Text(
                   AppStrings.bugDescriptionSubtitle,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ).animate().fadeIn(duration: 300.ms),
-                const SizedBox(height: AppSpacing.xl),
-                AppTextField(
-                  controller: _titleController,
-                  label: AppStrings.bugTitleLabel,
-                  hint: AppStrings.bugTitleHint,
-                  prefixIcon: Icons.title_rounded,
-                  textInputAction: TextInputAction.next,
-                  validator: Validators.validateBugTitle,
-                ).animate().fadeIn(duration: 320.ms, delay: 60.ms),
-                const SizedBox(height: AppSpacing.xs),
-                _CharCounter(controller: _titleController, maxLength: 100),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  controller: _descriptionController,
-                  label: AppStrings.bugDetailsLabel,
-                  hint: AppStrings.bugDetailsHint,
-                  minLines: 5,
-                  maxLines: 8,
-                  keyboardType: TextInputType.multiline,
-                  validator: Validators.validateBugDescription,
-                ).animate().fadeIn(duration: 320.ms, delay: 120.ms),
-                const SizedBox(height: AppSpacing.xs),
-                _CharCounter(
-                  controller: _descriptionController,
-                  maxLength: 1000,
+                const SizedBox(height: AppSpacing.lg),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: AppRadius.lgBorder,
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      AppTextField(
+                        controller: _titleController,
+                        label: AppStrings.bugTitleLabel,
+                        hint: AppStrings.bugTitleHint,
+                        prefixIcon: Icons.title_rounded,
+                        textInputAction: TextInputAction.next,
+                        validator: Validators.validateBugTitle,
+                      ).animate().fadeIn(duration: 320.ms, delay: 60.ms),
+                      const SizedBox(height: AppSpacing.xs),
+                      _CharCounter(
+                        controller: _titleController,
+                        maxLength: 100,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(
+                        controller: _descriptionController,
+                        label: AppStrings.bugDetailsLabel,
+                        hint: AppStrings.bugDetailsHint,
+                        minLines: 5,
+                        maxLines: 8,
+                        keyboardType: TextInputType.multiline,
+                        validator: Validators.validateBugDescription,
+                      ).animate().fadeIn(duration: 320.ms, delay: 120.ms),
+                      const SizedBox(height: AppSpacing.xs),
+                      _CharCounter(
+                        controller: _descriptionController,
+                        maxLength: 1000,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppSpacing.xl),
                 Row(
                   children: [
                     Expanded(

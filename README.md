@@ -1,145 +1,300 @@
-# BugPulse — User Feedback Collection Application
+# User Feedback Collection App
 
-A production-grade Flutter application for collecting structured user bug reports with media attachments (screenshots, photos, and videos), persisted locally in SQLite via Drift and exported as Excel-compatible CSV files to the device's `Downloads` folder using Android Scoped Storage (`MediaStore`).
+A production-grade **Flutter** application that lets a device owner sign in with Google, collect structured bug/feedback reports (details, description and media), store them locally in a SQL database, and export everything to a CSV file in the Downloads folder.
+
+> Built for the RemoteWard Flutter Intern Assignment.
+
+<p align="center">
+  <img src="docs/screenshots/login.png" width="19%" alt="Login" />
+  <img src="docs/screenshots/user_details.png" width="19%" alt="User details" />
+  <img src="docs/screenshots/bug_description.png" width="19%" alt="Bug description" />
+  <img src="docs/screenshots/media.png" width="19%" alt="Media collection" />
+  <img src="docs/screenshots/thank_you.png" width="19%" alt="Thank you" />
+</p>
+
+**Demo video:** `docs/demo.mp4` (or add a link here)
+
+---
+
+## Table of Contents
+1. [Assignment Requirements Coverage](#assignment-requirements-coverage)
+2. [Features](#features)
+3. [App Flow](#app-flow)
+4. [Architecture](#architecture)
+5. [Project Structure](#project-structure)
+6. [Tech Stack](#tech-stack)
+7. [Getting Started](#getting-started)
+8. [Firebase and Google Sign-In Setup](#firebase-and-google-sign-in-setup)
+9. [Scoped Storage and MediaStore](#scoped-storage-and-mediastore)
+10. [CSV Export](#csv-export)
+11. [Release Build and Signing](#release-build-and-signing)
+12. [Testing and Code Quality](#testing-and-code-quality)
+13. [Design Decisions and Trade-offs](#design-decisions-and-trade-offs)
+14. [Troubleshooting](#troubleshooting)
+15. [Future Improvements](#future-improvements)
+
+---
+
+## Assignment Requirements Coverage
+
+| # | Requirement | Implementation |
+|---|-------------|----------------|
+| 1 | Clean, professional, animated UI inspired by modern design (Mobbin) | Material 3 light and dark themes, `flutter_animate` staggered entrances, animated step progress, custom checkmark animation, slide and fade page transitions, haptics, reduced-motion support |
+| 2 | Google Sign-In via Firebase Authentication | `firebase_auth` and `google_sign_in` v7 (Credential Manager) |
+| 3 | Only the authenticated device owner can use the app | `go_router` redirect guards driven by `AuthBloc`; every feedback route is protected |
+| 4 | State management with BLoC | `flutter_bloc`: `AuthBloc`, `FeedbackFlowBloc`, `ExportBloc`. All UI reacts to BLoC states |
+| 5 | Local SQL database | `drift` (SQLite) with typed tables, foreign keys, indexes, and a migration strategy |
+| 6 | Dedicated database service layer | `DatabaseService` (abstract) and `DriftDatabaseService`. Nothing else touches the database |
+| 7 | Dependency Injection | `get_it` composition root in `core/di/injection.dart` |
+| 8 | Scoped storage | `MediaStorageService` using Android MediaStore (`media_store_plus`). Media and CSV are saved to Downloads |
+| 9 | Screens: Login, User Details, Bug Description, Media Collection, Thank You | All five implemented. Thank You auto-redirects to User Details |
+| 10 | Data export to CSV | `ExportFeedbackCsv` use case and `CsvExportService`, saved to `Download/FeedbackApp/` |
 
 ---
 
 ## Features
 
-- **Device-Owner Authentication**: Google Sign-In via Firebase Authentication (`google_sign_in` v7+ & `firebase_auth`) with `go_router` redirect guards so only the authenticated device owner can collect or export feedback.
-- **3-Step Guided Feedback Flow**:
-  1. **User Details**: Prefilled from the authenticated Google account (editable), real-time regex validation for email/phone, and an **Export CSV** action in the app bar.
-  2. **Bug Description**: Issue title and multi-line description with live character counters and automatic state preservation across Back/Next navigation.
-  3. **Media Collection**: Attach up to 5 images or videos (max 25 MB each) from Gallery or Camera, grid thumbnail preview with video playback dialog, runtime permission handling with Settings deep-link, and transactional submission.
-- **Thank You & Continuous Loop**: Custom animated checkmark with a 3-second countdown that resets the form state and automatically returns to **User Details** for the next entry.
-- **Local SQL Persistence**: Drift (SQLite) database with foreign-key constraints, indexes, and a dedicated `DatabaseService` abstraction.
-- **Scoped Storage & CSV Export**: Saves attached media to `Downloads/FeedbackApp/media/` and UTF-8 BOM CSV exports (`feedback_export_YYYYMMDD_HHmmss.csv`) to `Downloads/FeedbackApp/` via `media_store_plus` with the exact spec columns: `Device Owner`, `User Details`, `Bug/Issue`, `User Device`, and `Description and Media Links`.
-- **Modern Animated UI**: Material 3 light & dark themes, `Plus Jakarta Sans` typography, `flutter_animate` micro-interactions, haptic feedback, `560dp` max-width responsive layout, and reduced-motion (`MediaQuery.disableAnimations`) support.
+- **Google Sign-In** with friendly handling of cancellation, network errors, and missing credentials.
+- **User Details** form prefilled from the Google account, with real-time validation.
+- **Bug Description** with title and long description, live character counters, and autosave to BLoC state.
+- **Media Collection** from gallery or camera (images and videos), with thumbnails, video preview, remove, size and count limits (up to **5 files**, **25 MB** each), and permission-denied handling with an *Open Settings* deep link.
+- **Thank You** screen with an animated checkmark, a 3-second countdown, automatic redirect to User Details, and a manual *Submit another* button. The form is reset on redirect.
+- **CSV export** of all stored feedback to Downloads, from the User Details app bar.
+- **Safe submission**: a double-submit guard, transactional database writes, and rollback of saved media on failure.
+- **Discard confirmation** on back navigation when there are unsaved changes.
+- **Accessible and responsive**: semantic labels, 48dp touch targets, content width capped at 560 for tablets and landscape.
 
 ---
 
-## Screenshots
+## App Flow
 
-| Login | User Details | Bug Description | Media Collection | Thank You |
-| :---: | :---: | :---: | :---: | :---: |
-| *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+```mermaid
+flowchart LR
+    A["Login (Google Sign-In)"] --> B["User Details"]
+    B --> C["Bug Description"]
+    C --> D["Media Collection"]
+    D -->|Submit| E["Thank You"]
+    E -->|Auto-redirect after 3s| B
+    B -.->|Export CSV| F[("Download/FeedbackApp")]
+```
 
 ---
 
 ## Architecture
 
-The project follows **Clean Architecture** with a **feature-first** layout and unidirectional **BLoC** state management:
+The app follows **Clean Architecture**, organised feature-first. Dependencies point inward: presentation, then domain, with data implementing domain interfaces.
 
 ```mermaid
-flowchart TD
-    UI[Presentation Layer<br/>Pages, Widgets, BLoCs] --> UC[Domain Layer<br/>Use Cases, Entities, Repo Interfaces]
-    UC --> REPO[Data Layer<br/>Repository Impls, Mappers]
-    REPO --> DB[DatabaseService<br/>Drift SQLite]
-    REPO --> AUTH[FirebaseAuthDataSource<br/>Firebase + Google Sign-In]
-    UI --> MS[MediaStorageService<br/>MediaStore / Downloads]
-    UC --> CSV[CsvExportService<br/>UTF-8 BOM CSV]
+flowchart TB
+    subgraph Presentation
+        UI["Pages and Widgets"] --> BLOC["BLoCs"]
+    end
+    subgraph Domain
+        UC["Use Cases"] --> REPO["Repository Interfaces"]
+        ENT["Entities"]
+    end
+    subgraph Data
+        IMPL["Repository Implementations"] --> DS["DatabaseService"]
+        IMPL --> MS["MediaStorageService"]
+        IMPL --> FA["FirebaseAuth Data Source"]
+    end
+    BLOC --> UC
+    REPO -.implemented by.-> IMPL
+    DS --> DB[("Drift / SQLite")]
+    MS --> STORE[("Android MediaStore - Downloads")]
+    FA --> FB[("Firebase Auth")]
 ```
 
-### Folder Structure
+**Principles**
+- The domain layer is pure Dart: entities, repository interfaces, and use cases.
+- Errors are modelled as typed `Failure`s (`AuthFailure`, `DatabaseFailure`, `StorageFailure`, `PermissionFailure`, `UnknownFailure`) and returned with `fpdart` `Either`. Nothing is silently swallowed.
+- States are immutable (`Equatable`), and events are sealed classes.
+- All services are registered in `get_it` and depend on abstractions, so they are easy to mock.
+- All user-facing strings come from `AppStrings`, and all colours, spacing, and text styles come from the theme.
 
-```text
+---
+
+## Project Structure
+
+```
 lib/
 ├── core/
-│   ├── constants/        # l10n-ready AppStrings
-│   ├── database/         # Drift tables, AppDatabase, DatabaseService
-│   ├── di/               # get_it service locator (injection.dart)
-│   ├── errors/           # Sealed Failure hierarchy
-│   ├── router/           # go_router config, auth guards, ShellRoute
-│   ├── storage/          # MediaStorageService (MediaStore + fallback)
-│   ├── theme/            # Material 3 light/dark theme, colors, typography
-│   ├── utils/            # Validators, motion helpers, logger, result typedefs
-│   └── widgets/          # AppButton, AppTextField, AppScaffold, ShimmerBox, etc.
-└── features/
-    ├── auth/             # Google Sign-In domain, data, AuthBloc, LoginPage, ProfileMenu
-    ├── feedback/         # Feedback domain, data, FeedbackFlowBloc, 4 flow pages
-    └── export/           # CsvExportService, ExportFeedbackCsv, ExportBloc
+│   ├── constants/      # AppStrings
+│   ├── database/       # Drift tables, AppDatabase, DatabaseService
+│   ├── device/         # DeviceInfoService (device_info_plus)
+│   ├── di/             # get_it setup (configureDependencies)
+│   ├── errors/         # Failure hierarchy
+│   ├── router/         # go_router config, guards, transitions
+│   ├── storage/        # MediaStorageService (MediaStore)
+│   ├── theme/          # Colors, text styles, spacing, radius, themes
+│   ├── utils/          # Result helpers, validators, logger, motion utils
+│   └── widgets/        # AppButton, AppTextField, AppScaffold, etc.
+├── features/
+│   ├── auth/           # data / domain / presentation (AuthBloc, LoginPage)
+│   ├── feedback/       # data / domain / presentation (FeedbackFlowBloc, 4 screens)
+│   └── export/         # CsvExportService, ExportFeedbackCsv, ExportBloc
+└── main.dart
+test/                   # bloc, repository, and CSV tests
 ```
 
 ---
 
 ## Tech Stack
 
-- **State Management**: `flutter_bloc`, `bloc`, `equatable`
-- **Navigation**: `go_router`
-- **Dependency Injection**: `get_it`
-- **Authentication**: `firebase_core`, `firebase_auth`, `google_sign_in`
-- **Persistence**: `drift`, `drift_flutter`, `sqlite3_flutter_libs`
-- **Storage & Media**: `media_store_plus`, `image_picker`, `video_player`, `permission_handler`, `path_provider`
-- **CSV & Formatting**: `csv`, `intl`, `uuid`, `fpdart`
-- **UI & Polish**: `google_fonts`, `flutter_animate`, `flutter_launcher_icons`, `flutter_native_splash`
-- **Testing & Lints**: `bloc_test`, `mocktail`, `flutter_lints`
+| Area | Packages |
+|------|----------|
+| State management | `flutter_bloc`, `bloc`, `equatable` |
+| Navigation | `go_router` |
+| Dependency injection | `get_it` |
+| Auth | `firebase_core`, `firebase_auth`, `google_sign_in` |
+| Database | `drift`, `drift_flutter` / `sqlite3_flutter_libs` |
+| Storage | `media_store_plus`, `path_provider`, `permission_handler` |
+| Media | `image_picker`, `video_player` |
+| Export | `csv`, `device_info_plus` |
+| UI | `flutter_animate`, `google_fonts` |
+| Functional / utils | `fpdart`, `uuid`, `intl`, `logger`, `shared_preferences` |
+| Testing | `bloc_test`, `mocktail` |
 
 ---
 
-## Setup Instructions
+## Getting Started
 
-1. **Prerequisites**: Flutter SDK (Dart `^3.11.4`), Android SDK (API 34+ recommended), and a Firebase project.
-2. **Install dependencies**:
-   ```bash
-   flutter pub get
-   ```
-3. **Configure Firebase & Google Sign-In**:
-   - Create a Firebase project and enable **Google** under *Authentication → Sign-in method*.
-   - Add your Android app (`com.example.user_feedback_app`) and register your debug/release **SHA-1** fingerprint in Firebase Console.
-   - Download `google-services.json` into `android/app/`.
-   - Pass your Firebase Web Client ID (`serverClientId`) at build/run time so `google_sign_in` v7 returns an `idToken` on Android:
-     ```bash
-     flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>
-     ```
-   - Optionally run `flutterfire configure` to generate `lib/firebase_options.dart` and pass `options: DefaultFirebaseOptions.currentPlatform` in `lib/main.dart`.
-4. **Run code generation (Drift)**:
-   ```bash
-   dart run build_runner build --delete-conflicting-outputs
-   ```
-5. **Run the app**:
-   ```bash
-   flutter run
-   ```
+### Prerequisites
+- Flutter SDK (stable) and Dart
+- Android Studio or the Android SDK
+- A **real Android 10+ device** or an emulator with **Google Play** (required for Google Sign-In)
+- A Firebase project (see below)
 
-### Release Signing & Debug-Key Fallback
-
-- `android/app/build.gradle.kts` currently configures `buildTypes.release` with `signingConfig = signingConfigs.getByName("debug")` as a **debug-key fallback** so `flutter build apk --release` compiles out of the box without a production keystore.
-- Before publishing to Google Play or distributing outside internal testing, create a release keystore (`keytool -genkey ...`), configure `key.properties` / `signingConfigs.create("release")`, and register the release keystore's **SHA-1** in Firebase Console.
-
----
-
-## Running Tests & Quality Checks
-
+### Install and run
 ```bash
-dart format --set-exit-if-changed .
-flutter analyze
-flutter test
+git clone <your-repo-url>
+cd user_feedback_app
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>
 ```
 
 ---
 
-## Scoped Storage Design
+## Firebase and Google Sign-In Setup
 
-- **Android 10+ (API 29+)**: Uses `media_store_plus` to write media files to `Download/FeedbackApp/media/<name>` and CSV exports to `Download/FeedbackApp/feedback_export_YYYYMMDD_HHmmss.csv` via Android's `MediaStore` API—no `WRITE_EXTERNAL_STORAGE` permission required.
-- **Name Collision & Export Paths**: After MediaStore saves a file, the app reads back the final display name (including any collision rename such as `file (1).png`) and stores both `contentUri` (for in-app access) and `relativePath` (`Download/FeedbackApp/media/<name>`) in `FeedbackMedia`. CSV exports write the human-readable `relativePath` instead of raw `content://` URIs, falling back to `contentUri` only if no path is stored.
-- **Android 9 and below (API <= 28)**: Requests `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"` in `AndroidManifest.xml`) at runtime via `permission_handler` before writing.
-- **Media Permissions**: `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (API 33+) and `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`) are requested only when the user picks media, with a Settings deep-link if permanently denied.
-- **Transactional Rollback**: On submission, media files are copied to `Downloads` first; if the database transaction fails, saved media files are rolled back automatically.
+1. Create a project at the [Firebase console](https://console.firebase.google.com).
+2. **Authentication, Sign-in method, Google**: enable it and choose a support email.
+3. **Project settings, Add app, Android**, with package name `com.example.user_feedback_app`.
+4. Get your SHA-1 and SHA-256 fingerprints (from `android/`):
+   ```bash
+   # Windows PowerShell
+   .\gradlew signingReport
+   # macOS / Linux
+   ./gradlew signingReport
+   ```
+   Add both fingerprints under **Project settings, Your apps, Add fingerprint**.
+5. Download `google-services.json` **after** adding the fingerprints, and place it at `android/app/google-services.json`.
+6. Find the **Web client ID**: in `google-services.json`, take the `client_id` of the entry with `"client_type": 3`. It ends in `.apps.googleusercontent.com`.
+7. Pass it at run and build time:
+   ```bash
+   flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>
+   ```
+
+`google_sign_in` v7 uses Credential Manager and requires the web client ID as `serverClientId`. The web client ID is not a secret.
 
 ---
 
-## Design Decisions & Trade-offs
+## Scoped Storage and MediaStore
 
-- **ShellRoute-scoped `FeedbackFlowBloc`**: Scopes the 3-step draft state to the feedback flow routes so stepping Back/Next preserves user input while signing out or resetting cleanly disposes/clears it.
-- **`DatabaseService` Abstraction**: Isolates all Drift queries behind an interface (`DriftDatabaseService`), making repository tests fast with `NativeDatabase.memory()`.
-- **UTF-8 BOM CSV**: Uses `Csv(addBom: true)` so Excel on Windows opens multi-line and Unicode descriptions without encoding issues.
+The app is compliant with Android scoped storage (API 29+) and never requests broad storage access.
+
+- **Media** is saved to `Download/FeedbackApp/media/` and the **CSV** to `Download/FeedbackApp/` through the MediaStore API.
+- On Android 10+ no `WRITE_EXTERNAL_STORAGE` permission is needed. On API 28 and below, the legacy permission is declared with `maxSdkVersion` and requested only when needed.
+- `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` are used on Android 13+, and camera permission is requested only when the user picks *Camera*.
+- File name collisions are handled by MediaStore, and the final saved display name and relative path (`Download/FeedbackApp/media/<name>`) are stored in `FeedbackMedia`.
+- If saving fails mid-way, files already saved are rolled back and the user sees an error.
+- A MediaStore `content://` URI is kept in the database for in-app use, while CSV export writes the readable relative path.
+
+To view the files: **Files app, Downloads, FeedbackApp**.
+
+---
+
+## CSV Export
+
+Tap the **Export** action on the User Details screen. A timestamped file is created:
+
+```
+Download/FeedbackApp/feedback_export_YYYYMMDD_HHmmss.csv
+```
+
+| Column | Content |
+|--------|---------|
+| `Device Owner` | Name and email of the authenticated owner who submitted the entry (looked up per row from the local Users table, falling back to current `AuthRepository` user, then raw UID) |
+| `User Details` | `Name: ... \| Email: ... \| Phone: ...` |
+| `Bug/Issue` | Bug title |
+| `User Device` | Real device summary, for example `Manufacturer Model (Android 14, SDK 34)` |
+| `Description and Media Links` | Bug description, readable media paths (`Download/FeedbackApp/media/<file>`) separated by `;` (falling back to `contentUri` only if no path is stored), and the ISO 8601 submission time |
+
+Implementation notes: UTF-8 with BOM (opens correctly in Excel), RFC 4180 escaping for commas, quotes, and multi-line text, and a friendly message when there is no data to export.
+
+---
+
+## Release Build and Signing
+
+```bash
+flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>
+```
+
+Output: `build/app/outputs/flutter-apk/app-release.apk`
+
+- If no release keystore is configured, the release build falls back to the **debug** key. This is fine for an assignment, but Google Sign-In then needs the **debug SHA-1** registered in Firebase.
+- For a real release keystore, create `android/key.properties` (never commit it or the `.jks` file), register that keystore's SHA-1 in Firebase, and re-download `google-services.json`.
+
+---
+
+## Testing and Code Quality
+
+```bash
+flutter analyze
+dart format --set-exit-if-changed .
+flutter test
+```
+
+- **27 tests** covering `AuthBloc`, `FeedbackFlowBloc`, `ExportBloc`, the repository (in-memory Drift database), and CSV generation, including escaping, empty lists, multi-line text, and multi-owner exports.
+- Strict analysis: `strict-casts`, `strict-inference`, `strict-raw-types`, and `flutter_lints`. The project has zero analyzer warnings.
+- No non-generated file exceeds 250 lines.
+
+---
+
+## Design Decisions and Trade-offs
+
+- **BLoC with a single `FeedbackFlowBloc` scoped to a `ShellRoute`** keeps data across the three steps (including Back navigation) and disposes it when the user signs out.
+- **Drift** gives type-safe SQL, transactions, and migrations. The feedback and its media are inserted in a **single transaction**, so a half-saved report is impossible.
+- **A database service abstraction** keeps all SQL behind one interface for easy mocking.
+- **Per-row owner lookup** from the Users table keeps the CSV correct when several accounts have used the device.
+- **Android-first**: scoped storage targets Android. iOS compiles and falls back to app documents storage.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| Stuck on the splash screen, `Failed to load FirebaseOptions from resource` | Put `google-services.json` in `android/app/`, check that its `package_name` matches `applicationId`, apply the `com.google.gms.google-services` Gradle plugin, then `flutter clean` and rebuild |
+| Google Sign-In fails, "no credential" or error code 10 | Pass `GOOGLE_SERVER_CLIENT_ID`, register the SHA-1 of the key that signed the build, and use a device or emulator with Google Play and a Google account |
+| Submit spinner never stops | Check the log for `FOREIGN KEY constraint failed` or an unhandled exception |
+| Cannot find the saved files | Open Files, Downloads, FeedbackApp |
+| `gradlew` not recognized in PowerShell | Use `.\gradlew signingReport` |
 
 ---
 
 ## Future Improvements
 
-- Add a **Feedback History** screen to view, search, or delete individual entries before exporting.
-- Optional cloud backup sync (Firestore / Cloud Storage) for submitted reports.
-- Multi-language (`l10n` ARB) localization using the centralized `AppStrings` keys.
-#   u s e r _ f e e d b a c k _ a p p  
- 
+- A feedback history screen with search and delete
+- Cloud sync (Firestore) and offline-first retry
+- iOS photo library saving and Files integration
+- Localization (l10n) and a manual theme toggle
+- Integration and golden tests, plus CI (GitHub Actions)
+- Crash reporting (Firebase Crashlytics)
+
+---
+
+## Author
+
+**Keshav** · Submitted for the RemoteWard Flutter Intern Assignment
