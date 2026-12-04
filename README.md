@@ -8,7 +8,6 @@ A production-grade **Flutter** application that lets a device owner sign in with
   <img src="docs/screenshots/login.png" width="19%" alt="Login" />
   <img src="docs/screenshots/user_details.png" width="19%" alt="User details" />
   <img src="docs/screenshots/bug_description.png" width="19%" alt="Bug description" />
-  <img src="docs/screenshots/media.png" width="19%" alt="Media collection" />
   <img src="docs/screenshots/thank_you.png" width="19%" alt="Thank you" />
 </p>
 
