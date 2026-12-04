@@ -51,9 +51,10 @@ void main() {
           FeedbackMedia(
             id: 'media-1',
             feedbackId: 'fb-1',
-            filePath: '/storage/emulated/0/Download/shot1.png',
+            filePath: 'Download/FeedbackApp/media/shot1 (1).png',
+            relativePath: 'Download/FeedbackApp/media/shot1 (1).png',
             contentUri: 'content://media/external/downloads/101',
-            fileName: 'shot1.png',
+            fileName: 'shot1 (1).png',
             mimeType: 'image/png',
             mediaType: MediaType.image,
             sizeBytes: 2048,
@@ -83,6 +84,11 @@ void main() {
           expect(items.first.submittedByUid, 'firebase-uid-1');
           expect(items.first.media, hasLength(1));
           expect(items.first.media.first.mediaType, MediaType.image);
+          expect(
+            items.first.media.first.relativePath,
+            'Download/FeedbackApp/media/shot1 (1).png',
+          );
+          expect(items.first.media.first.fileName, 'shot1 (1).png');
           expect(
             items.first.media.first.contentUri,
             'content://media/external/downloads/101',

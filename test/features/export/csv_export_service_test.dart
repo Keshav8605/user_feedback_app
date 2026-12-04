@@ -60,9 +60,10 @@ void main() {
             FeedbackMedia(
               id: 'm-1',
               feedbackId: 'fb-1',
-              filePath: 'Downloads/FeedbackApp/media/a.png',
-              contentUri: 'content://media/1',
-              fileName: 'a.png',
+              filePath: 'Download/FeedbackApp/media/a (1).png',
+              relativePath: 'Download/FeedbackApp/media/a (1).png',
+              contentUri: 'content://media/external_primary/downloads/35',
+              fileName: 'a (1).png',
               mimeType: 'image/png',
               mediaType: MediaType.image,
               sizeBytes: 100,
@@ -71,11 +72,22 @@ void main() {
             FeedbackMedia(
               id: 'm-2',
               feedbackId: 'fb-1',
-              filePath: 'Downloads/FeedbackApp/media/b.mp4',
+              filePath: 'Download/FeedbackApp/media/b.mp4',
               fileName: 'b.mp4',
               mimeType: 'video/mp4',
               mediaType: MediaType.video,
               sizeBytes: 200,
+              createdAt: createdAt,
+            ),
+            FeedbackMedia(
+              id: 'm-3',
+              feedbackId: 'fb-1',
+              filePath: '',
+              contentUri: 'content://media/external_primary/downloads/99',
+              fileName: 'c.png',
+              mimeType: 'image/png',
+              mediaType: MediaType.image,
+              sizeBytes: 50,
               createdAt: createdAt,
             ),
           ],
@@ -100,7 +112,7 @@ void main() {
         expect(
           result,
           contains(
-            '"Line 1: Tap button\nLine 2: App closes, unexpectedly\nMedia: content://media/1; Downloads/FeedbackApp/media/b.mp4\nSubmitted: 2026-12-04T10:30:00.000Z"',
+            '"Line 1: Tap button\nLine 2: App closes, unexpectedly\nMedia: Download/FeedbackApp/media/a (1).png; Download/FeedbackApp/media/b.mp4; content://media/external_primary/downloads/99\nSubmitted: 2026-12-04T10:30:00.000Z"',
           ),
         );
       },

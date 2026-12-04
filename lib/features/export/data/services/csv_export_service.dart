@@ -53,7 +53,14 @@ class CsvExportService {
             'Name: ${item.name} | Email: ${item.email}$phonePart';
 
         final mediaLinks = item.media
-            .map((m) => m.contentUri ?? m.filePath)
+            .map((m) {
+              final rel = m.relativePath?.trim();
+              if (rel != null && rel.isNotEmpty) return rel;
+              final path = m.filePath.trim();
+              if (path.isNotEmpty) return path;
+              return m.contentUri ?? '';
+            })
+            .where((entry) => entry.isNotEmpty)
             .join('; ');
         final descriptionAndMedia = mediaLinks.isEmpty
             ? '${item.bugDescription}\nSubmitted: ${item.createdAt.toIso8601String()}'

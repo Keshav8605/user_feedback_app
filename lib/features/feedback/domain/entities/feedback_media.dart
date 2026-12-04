@@ -14,6 +14,7 @@ class FeedbackMedia extends Equatable {
     required this.mediaType,
     required this.sizeBytes,
     required this.createdAt,
+    this.relativePath,
     this.contentUri,
   });
 
@@ -25,6 +26,9 @@ class FeedbackMedia extends Equatable {
 
   /// Local file system path.
   final String filePath;
+
+  /// Human-readable relative path (e.g. `Download/FeedbackApp/media/<name>`).
+  final String? relativePath;
 
   /// Optional Android MediaStore content URI.
   final String? contentUri;
@@ -49,6 +53,7 @@ class FeedbackMedia extends Equatable {
     id,
     feedbackId,
     filePath,
+    relativePath,
     contentUri,
     fileName,
     mimeType,

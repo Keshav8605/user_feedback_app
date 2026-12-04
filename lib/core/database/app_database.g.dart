@@ -998,6 +998,17 @@ class $FeedbackMediaTable extends FeedbackMedia
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _relativePathMeta = const VerificationMeta(
+    'relativePath',
+  );
+  @override
+  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
+    'relative_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _contentUriMeta = const VerificationMeta(
     'contentUri',
   );
@@ -1069,6 +1080,7 @@ class $FeedbackMediaTable extends FeedbackMedia
     id,
     feedbackId,
     filePath,
+    relativePath,
     contentUri,
     fileName,
     mimeType,
@@ -1108,6 +1120,15 @@ class $FeedbackMediaTable extends FeedbackMedia
       );
     } else if (isInserting) {
       context.missing(_filePathMeta);
+    }
+    if (data.containsKey('relative_path')) {
+      context.handle(
+        _relativePathMeta,
+        relativePath.isAcceptableOrUnknown(
+          data['relative_path']!,
+          _relativePathMeta,
+        ),
+      );
     }
     if (data.containsKey('content_uri')) {
       context.handle(
@@ -1176,6 +1197,10 @@ class $FeedbackMediaTable extends FeedbackMedia
         DriftSqlType.string,
         data['${effectivePrefix}file_path'],
       )!,
+      relativePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relative_path'],
+      ),
       contentUri: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}content_uri'],
@@ -1220,6 +1245,9 @@ class FeedbackMediaData extends DataClass
   /// Local file path or fallback path.
   final String filePath;
 
+  /// Human-readable relative path (e.g. `Download/FeedbackApp/media/<name>`).
+  final String? relativePath;
+
   /// Android MediaStore content URI when saved to scoped storage.
   final String? contentUri;
 
@@ -1241,6 +1269,7 @@ class FeedbackMediaData extends DataClass
     required this.id,
     required this.feedbackId,
     required this.filePath,
+    this.relativePath,
     this.contentUri,
     required this.fileName,
     required this.mimeType,
@@ -1254,6 +1283,9 @@ class FeedbackMediaData extends DataClass
     map['id'] = Variable<String>(id);
     map['feedback_id'] = Variable<String>(feedbackId);
     map['file_path'] = Variable<String>(filePath);
+    if (!nullToAbsent || relativePath != null) {
+      map['relative_path'] = Variable<String>(relativePath);
+    }
     if (!nullToAbsent || contentUri != null) {
       map['content_uri'] = Variable<String>(contentUri);
     }
@@ -1270,6 +1302,9 @@ class FeedbackMediaData extends DataClass
       id: Value(id),
       feedbackId: Value(feedbackId),
       filePath: Value(filePath),
+      relativePath: relativePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(relativePath),
       contentUri: contentUri == null && nullToAbsent
           ? const Value.absent()
           : Value(contentUri),
@@ -1290,6 +1325,7 @@ class FeedbackMediaData extends DataClass
       id: serializer.fromJson<String>(json['id']),
       feedbackId: serializer.fromJson<String>(json['feedbackId']),
       filePath: serializer.fromJson<String>(json['filePath']),
+      relativePath: serializer.fromJson<String?>(json['relativePath']),
       contentUri: serializer.fromJson<String?>(json['contentUri']),
       fileName: serializer.fromJson<String>(json['fileName']),
       mimeType: serializer.fromJson<String>(json['mimeType']),
@@ -1305,6 +1341,7 @@ class FeedbackMediaData extends DataClass
       'id': serializer.toJson<String>(id),
       'feedbackId': serializer.toJson<String>(feedbackId),
       'filePath': serializer.toJson<String>(filePath),
+      'relativePath': serializer.toJson<String?>(relativePath),
       'contentUri': serializer.toJson<String?>(contentUri),
       'fileName': serializer.toJson<String>(fileName),
       'mimeType': serializer.toJson<String>(mimeType),
@@ -1318,6 +1355,7 @@ class FeedbackMediaData extends DataClass
     String? id,
     String? feedbackId,
     String? filePath,
+    Value<String?> relativePath = const Value.absent(),
     Value<String?> contentUri = const Value.absent(),
     String? fileName,
     String? mimeType,
@@ -1328,6 +1366,7 @@ class FeedbackMediaData extends DataClass
     id: id ?? this.id,
     feedbackId: feedbackId ?? this.feedbackId,
     filePath: filePath ?? this.filePath,
+    relativePath: relativePath.present ? relativePath.value : this.relativePath,
     contentUri: contentUri.present ? contentUri.value : this.contentUri,
     fileName: fileName ?? this.fileName,
     mimeType: mimeType ?? this.mimeType,
@@ -1342,6 +1381,9 @@ class FeedbackMediaData extends DataClass
           ? data.feedbackId.value
           : this.feedbackId,
       filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      relativePath: data.relativePath.present
+          ? data.relativePath.value
+          : this.relativePath,
       contentUri: data.contentUri.present
           ? data.contentUri.value
           : this.contentUri,
@@ -1359,6 +1401,7 @@ class FeedbackMediaData extends DataClass
           ..write('id: $id, ')
           ..write('feedbackId: $feedbackId, ')
           ..write('filePath: $filePath, ')
+          ..write('relativePath: $relativePath, ')
           ..write('contentUri: $contentUri, ')
           ..write('fileName: $fileName, ')
           ..write('mimeType: $mimeType, ')
@@ -1374,6 +1417,7 @@ class FeedbackMediaData extends DataClass
     id,
     feedbackId,
     filePath,
+    relativePath,
     contentUri,
     fileName,
     mimeType,
@@ -1388,6 +1432,7 @@ class FeedbackMediaData extends DataClass
           other.id == this.id &&
           other.feedbackId == this.feedbackId &&
           other.filePath == this.filePath &&
+          other.relativePath == this.relativePath &&
           other.contentUri == this.contentUri &&
           other.fileName == this.fileName &&
           other.mimeType == this.mimeType &&
@@ -1400,6 +1445,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
   final Value<String> id;
   final Value<String> feedbackId;
   final Value<String> filePath;
+  final Value<String?> relativePath;
   final Value<String?> contentUri;
   final Value<String> fileName;
   final Value<String> mimeType;
@@ -1411,6 +1457,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
     this.id = const Value.absent(),
     this.feedbackId = const Value.absent(),
     this.filePath = const Value.absent(),
+    this.relativePath = const Value.absent(),
     this.contentUri = const Value.absent(),
     this.fileName = const Value.absent(),
     this.mimeType = const Value.absent(),
@@ -1423,6 +1470,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
     required String id,
     required String feedbackId,
     required String filePath,
+    this.relativePath = const Value.absent(),
     this.contentUri = const Value.absent(),
     required String fileName,
     required String mimeType,
@@ -1442,6 +1490,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
     Expression<String>? id,
     Expression<String>? feedbackId,
     Expression<String>? filePath,
+    Expression<String>? relativePath,
     Expression<String>? contentUri,
     Expression<String>? fileName,
     Expression<String>? mimeType,
@@ -1454,6 +1503,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
       if (id != null) 'id': id,
       if (feedbackId != null) 'feedback_id': feedbackId,
       if (filePath != null) 'file_path': filePath,
+      if (relativePath != null) 'relative_path': relativePath,
       if (contentUri != null) 'content_uri': contentUri,
       if (fileName != null) 'file_name': fileName,
       if (mimeType != null) 'mime_type': mimeType,
@@ -1468,6 +1518,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
     Value<String>? id,
     Value<String>? feedbackId,
     Value<String>? filePath,
+    Value<String?>? relativePath,
     Value<String?>? contentUri,
     Value<String>? fileName,
     Value<String>? mimeType,
@@ -1480,6 +1531,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
       id: id ?? this.id,
       feedbackId: feedbackId ?? this.feedbackId,
       filePath: filePath ?? this.filePath,
+      relativePath: relativePath ?? this.relativePath,
       contentUri: contentUri ?? this.contentUri,
       fileName: fileName ?? this.fileName,
       mimeType: mimeType ?? this.mimeType,
@@ -1501,6 +1553,9 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
     }
     if (filePath.present) {
       map['file_path'] = Variable<String>(filePath.value);
+    }
+    if (relativePath.present) {
+      map['relative_path'] = Variable<String>(relativePath.value);
     }
     if (contentUri.present) {
       map['content_uri'] = Variable<String>(contentUri.value);
@@ -1532,6 +1587,7 @@ class FeedbackMediaCompanion extends UpdateCompanion<FeedbackMediaData> {
           ..write('id: $id, ')
           ..write('feedbackId: $feedbackId, ')
           ..write('filePath: $filePath, ')
+          ..write('relativePath: $relativePath, ')
           ..write('contentUri: $contentUri, ')
           ..write('fileName: $fileName, ')
           ..write('mimeType: $mimeType, ')
@@ -2382,6 +2438,7 @@ typedef $$FeedbackMediaTableCreateCompanionBuilder =
       required String id,
       required String feedbackId,
       required String filePath,
+      Value<String?> relativePath,
       Value<String?> contentUri,
       required String fileName,
       required String mimeType,
@@ -2395,6 +2452,7 @@ typedef $$FeedbackMediaTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> feedbackId,
       Value<String> filePath,
+      Value<String?> relativePath,
       Value<String?> contentUri,
       Value<String> fileName,
       Value<String> mimeType,
@@ -2447,6 +2505,11 @@ class $$FeedbackMediaTableFilterComposer
 
   ColumnFilters<String> get filePath => $composableBuilder(
     column: $table.filePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2523,6 +2586,11 @@ class $$FeedbackMediaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get contentUri => $composableBuilder(
     column: $table.contentUri,
     builder: (column) => ColumnOrderings(column),
@@ -2591,6 +2659,11 @@ class $$FeedbackMediaTableAnnotationComposer
 
   GeneratedColumn<String> get filePath =>
       $composableBuilder(column: $table.filePath, builder: (column) => column);
+
+  GeneratedColumn<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get contentUri => $composableBuilder(
     column: $table.contentUri,
@@ -2667,6 +2740,7 @@ class $$FeedbackMediaTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> feedbackId = const Value.absent(),
                 Value<String> filePath = const Value.absent(),
+                Value<String?> relativePath = const Value.absent(),
                 Value<String?> contentUri = const Value.absent(),
                 Value<String> fileName = const Value.absent(),
                 Value<String> mimeType = const Value.absent(),
@@ -2678,6 +2752,7 @@ class $$FeedbackMediaTableTableManager
                 id: id,
                 feedbackId: feedbackId,
                 filePath: filePath,
+                relativePath: relativePath,
                 contentUri: contentUri,
                 fileName: fileName,
                 mimeType: mimeType,
@@ -2691,6 +2766,7 @@ class $$FeedbackMediaTableTableManager
                 required String id,
                 required String feedbackId,
                 required String filePath,
+                Value<String?> relativePath = const Value.absent(),
                 Value<String?> contentUri = const Value.absent(),
                 required String fileName,
                 required String mimeType,
@@ -2702,6 +2778,7 @@ class $$FeedbackMediaTableTableManager
                 id: id,
                 feedbackId: feedbackId,
                 filePath: filePath,
+                relativePath: relativePath,
                 contentUri: contentUri,
                 fileName: fileName,
                 mimeType: mimeType,

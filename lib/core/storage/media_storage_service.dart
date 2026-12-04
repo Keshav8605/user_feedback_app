@@ -12,10 +12,21 @@ import '../utils/app_logger.dart';
 /// Result returned after saving a file into scoped/public storage.
 class StoredFileResult {
   /// Creates a [StoredFileResult].
-  const StoredFileResult({required this.filePath, this.contentUri});
+  const StoredFileResult({
+    required this.filePath,
+    this.relativePath,
+    this.savedFileName,
+    this.contentUri,
+  });
 
   /// Display or local file path.
   final String filePath;
+
+  /// Human-readable relative path inside Downloads (e.g. `Download/FeedbackApp/media/<name>`).
+  final String? relativePath;
+
+  /// Final display file name returned after any collision rename.
+  final String? savedFileName;
 
   /// Android MediaStore content URI when saved via MediaStore.
   final String? contentUri;
@@ -111,8 +122,11 @@ class MediaStoreStorageService implements MediaStorageService {
       if (saveInfo == null) {
         throw const StorageFailure('MediaStore failed to save media file.');
       }
+      final relPath = 'Download/$_appFolder/media/${saveInfo.name}';
       return StoredFileResult(
-        filePath: 'Downloads/$_appFolder/media/${saveInfo.name}',
+        filePath: relPath,
+        relativePath: relPath,
+        savedFileName: saveInfo.name,
         contentUri: saveInfo.uri.toString(),
       );
     } catch (e, st) {
@@ -159,8 +173,11 @@ class MediaStoreStorageService implements MediaStorageService {
       if (saveInfo == null) {
         throw const StorageFailure('MediaStore failed to save CSV export.');
       }
+      final relPath = 'Download/$_appFolder/${saveInfo.name}';
       return StoredFileResult(
-        filePath: 'Downloads/$_appFolder/${saveInfo.name}',
+        filePath: relPath,
+        relativePath: relPath,
+        savedFileName: saveInfo.name,
         contentUri: saveInfo.uri.toString(),
       );
     } catch (e, st) {
@@ -216,7 +233,13 @@ class MediaStoreStorageService implements MediaStorageService {
       targetFile = File(p.join(targetDir.path, '${base}_$stamp$ext'));
     }
     await targetFile.writeAsBytes(bytes, flush: true);
-    return StoredFileResult(filePath: targetFile.path);
+    final actualName = p.basename(targetFile.path);
+    final normalizedSubFolder = subFolder.replaceAll(r'\', '/');
+    return StoredFileResult(
+      filePath: targetFile.path,
+      relativePath: 'Download/$normalizedSubFolder/$actualName',
+      savedFileName: actualName,
+    );
   }
 
   String _deduplicateName(String fileName) {
